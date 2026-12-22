@@ -1,0 +1,8 @@
+register smokeuser
+demo-only-1278
+login smokeuser
+demo-only-1278
+income Зарплата 2000
+expense Продукты 350
+summary
+exit

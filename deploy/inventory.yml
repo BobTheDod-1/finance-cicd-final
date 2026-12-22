@@ -1,0 +1,7 @@
+---
+all:
+  hosts:
+    finance:
+      ansible_host: "{{ lookup('ansible.builtin.env', 'DEPLOY_HOST') }}"
+      ansible_user: "{{ lookup('ansible.builtin.env', 'DEPLOY_USER') }}"
+      ansible_port: "{{ lookup('ansible.builtin.env', 'DEPLOY_PORT') }}"

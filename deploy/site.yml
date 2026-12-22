@@ -1,0 +1,44 @@
+---
+- name: Deploy Personal Finance
+  hosts: finance
+  gather_facts: false
+  tasks:
+    - name: Authenticate to GitHub Container Registry
+      community.docker.docker_login:
+        registry_url: ghcr.io
+        username: "{{ lookup('ansible.builtin.env', 'GITHUB_ACTOR') }}"
+        password: "{{ lookup('ansible.builtin.env', 'GHCR_TOKEN') }}"
+      no_log: true
+      changed_when: false
+    - name: Deploy the image
+      block:
+        - name: Ensure the data volume exists
+          community.docker.docker_volume:
+            name: personal-finance-data
+        - name: Run the published version
+          community.docker.docker_container:
+            name: personal-finance
+            image: "{{ lookup('ansible.builtin.env', 'FINANCE_IMAGE') }}"
+            pull: missing
+            state: started
+            restart_policy: unless-stopped
+            interactive: true
+            tty: true
+            volumes:
+              - personal-finance-data:/data
+        - name: Check the deployed application's wallet scenario
+          ansible.builtin.command:
+            argv: [docker, exec, -i, personal-finance, sh, -c, 'd=$(mktemp -d); trap "rm -rf -- $d" EXIT; java -jar /app/personal-finance.jar "$d"']
+            stdin: "{{ lookup('ansible.builtin.file', playbook_dir + '/../ci/wallet-input.txt') }}"
+          register: finance_smoke
+          changed_when: false
+          failed_when: >-
+            finance_smoke.rc != 0 or 'Баланс: 1650.00' not in finance_smoke.stdout
+          when: finance_check | default(false) | bool
+      always:
+        - name: Remove temporary Registry credentials
+          community.docker.docker_login:
+            registry_url: ghcr.io
+            state: absent
+          no_log: true
+          changed_when: false
