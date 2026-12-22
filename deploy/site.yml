@@ -37,6 +37,10 @@
           failed_when: >-
             finance_smoke.rc != 0 or 'Баланс: 1650.00' not in finance_smoke.stdout
           when: finance_check | default(false) | bool
+        - name: Publish the smoke test result
+          ansible.builtin.debug:
+            msg: "{{ finance_smoke.stdout_lines | select('match', '^Баланс: ') | first }}"
+          when: finance_check | default(false) | bool
       always:
         - name: Remove temporary Registry credentials
           community.docker.docker_login:
