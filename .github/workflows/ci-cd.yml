@@ -29,7 +29,7 @@ jobs:
         run: mvn -B dependency:copy-dependencies -DoutputDirectory=target/dependencies
       - name: SCA with Trivy
         if: '!cancelled()'
-        uses: aquasecurity/trivy-action@0.33.1
+        uses: aquasecurity/trivy-action@v0.36.0
         with:
           scan-type: fs
           scan-ref: target/dependencies
