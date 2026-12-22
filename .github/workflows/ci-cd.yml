@@ -69,7 +69,7 @@ jobs:
 
   image:
     needs: [security, unit]
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04-arm
     permissions:
       contents: read
       packages: write
@@ -77,15 +77,15 @@ jobs:
       reference: ${{ steps.ref.outputs.reference }}
     steps:
       - uses: actions/checkout@v6
-      - uses: docker/setup-qemu-action@v3
-        with:
-          platforms: arm64
       - id: ref
         run: echo "reference=ghcr.io/${GITHUB_REPOSITORY,,}:sha-$GITHUB_SHA" >> "$GITHUB_OUTPUT"
       - name: Build ARM64 image
         env:
           IMAGE: ${{ steps.ref.outputs.reference }}
-        run: docker build --platform linux/arm64 -t "$IMAGE" .
+        run: >-
+          docker build --platform linux/arm64 --provenance=false
+          --label "org.opencontainers.image.source=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY"
+          --tag "$IMAGE" .
       - name: End-to-end wallet test
         env:
           IMAGE: ${{ steps.ref.outputs.reference }}
