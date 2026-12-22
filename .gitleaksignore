@@ -1,0 +1,2 @@
+# Fixed unit-test password, used only with an in-memory test account.
+c750841a660048287bf309df24d301b2bcea176a:src/test/java/finance/FinanceTest.java:generic-api-key:40

@@ -2,6 +2,8 @@
 - name: Deploy Personal Finance
   hosts: finance
   gather_facts: false
+  environment:
+    DOCKER_HOST: "{{ lookup('ansible.builtin.env', 'DEPLOY_DOCKER_HOST') | default('unix:///var/run/docker.sock', true) }}"
   tasks:
     - name: Authenticate to GitHub Container Registry
       community.docker.docker_login:

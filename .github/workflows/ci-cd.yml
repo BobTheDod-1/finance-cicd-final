@@ -24,15 +24,15 @@ jobs:
         run: |
           mkdir -p security-reports
           docker run --rm -v "$PWD:/src" semgrep/semgrep semgrep scan --config p/java --error --json --output /src/security-reports/semgrep.json src/main/java
-      - name: Resolve direct and transitive Maven dependencies
+      - name: Generate Maven dependency SBOM
         if: '!cancelled()'
-        run: mvn -B dependency:copy-dependencies -DoutputDirectory=target/dependencies
+        run: mvn -B org.cyclonedx:cyclonedx-maven-plugin:2.9.1:makeAggregateBom
       - name: SCA with Trivy
         if: '!cancelled()'
         uses: aquasecurity/trivy-action@v0.36.0
         with:
-          scan-type: fs
-          scan-ref: target/dependencies
+          scan-type: sbom
+          scan-ref: target/bom.json
           scanners: vuln
           format: json
           output: security-reports/trivy.json
@@ -42,12 +42,14 @@ jobs:
         if: '!cancelled()'
         run: |
           mkdir -p security-reports
-          docker run --rm -v "$PWD:/repo" ghcr.io/gitleaks/gitleaks:v8.28.0 git --redact --report-format json --report-path /repo/security-reports/gitleaks.json /repo
+          docker run --rm -v "$PWD:/repo" ghcr.io/gitleaks/gitleaks:v8.28.0 git --gitleaks-ignore-path /repo/.gitleaksignore --redact --report-format json --report-path /repo/security-reports/gitleaks.json /repo
       - uses: actions/upload-artifact@v6
         if: '!cancelled()'
         with:
           name: security-reports
-          path: security-reports/
+          path: |
+            security-reports/
+            target/bom.json
 
   unit:
     runs-on: ubuntu-latest
